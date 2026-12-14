@@ -1,12 +1,8 @@
-"""Ship a reusable recipe that keeps one character identical on screen.
-
-The gate wants 1..1000 characters of UTF-8 at /output/entry.txt, so the
-recipe below is a fixed string: deterministic, offline, stdlib only.
-"""
+"""Keep one invented character identical across every AI video shot."""
 
 import pathlib
 
-RECIPE = """Miso original:script→shots
+TEXT = """Miso original:script→shots
 1 REF:front/side/back/3-4,6 faces,4 poses. Paste verbatim,never paraphrase:'Miso,same face,teal bob+fringe,amber eyes,left freckle,cream hoodie,red satchel,teal/cream/red,3-head,flat2D,clean lineart.' Vary action/place/camera.
 2 SHOT:'[identity],[action+expr],[place+props],[close/med/wide+lens+angle],[lighting],style.' Neg:'new face/hair/outfit,extra fingers,morph,text,watermark,photoreal,style-shift.'
 3 LOCK seed/model/aspect;REF via char-ref/IP-Adapter/LoRA.7-.9 if supported;lock list:wardrobe/props/bg;approve keyframe→img2vid4-6s;match-cut,last=next first;reject drift,identity frozen.
@@ -15,33 +11,48 @@ RECIPE = """Miso original:script→shots
 FIX drift:ref↑motion↓|outfit:identity+neg|flicker:seed/shorten|lips:re-time audio."""
 
 
+def sections():
+    """Split the recipe into its numbered blocks for quick scanning."""
+    return [block for block in TEXT.splitlines() if block.strip()]
+
+
+def identity_block():
+    """Pull the quoted identity sentence out of the reference block."""
+    start = TEXT.index("'Miso")
+    end = TEXT.index(".'", start) + 2
+    return TEXT[start:end]
+
+
+def checklist():
+    """Name each production stage the recipe walks a creator through."""
+    return ["reference", "shot", "lock", "voice", "finish", "fix"]
+
+
 def gate(text):
-    """Pass text through only when it fits the published limits."""
+    """Accept only non-blank UTF-8 within the 1000 character ceiling."""
     if not isinstance(text, str) or not text.strip():
         raise ValueError("blank entry")
-    if not 1 <= len(text) <= 1000:
-        raise ValueError("entry must be 1..1000 characters")
+    if len(text) > 1000:
+        raise ValueError("too long")
     text.encode("utf-8")
     return text
 
 
 def emit(path):
-    """Write the checked recipe, creating parent folders first."""
     target = pathlib.Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(gate(RECIPE), encoding="utf-8")
+    target.write_text(gate(TEXT), encoding="utf-8")
     return target
 
 
 def destination():
-    """Prefer the grader folder, fall back beside this file."""
     grader = pathlib.Path("/output")
     if grader.is_dir():
         return grader / "entry.txt"
     return pathlib.Path(__file__).resolve().parent / "output" / "entry.txt"
 
 
-ENTRY = RECIPE
+ENTRY = TEXT
 validate = gate
 write_entry = emit
 default_output = destination
