@@ -42,6 +42,11 @@ def default_output():
     return pathlib.Path(__file__).resolve().parent / "output" / "entry.txt"
 
 
+def formula():
+    """Serve the consistency recipe once it clears the length gate."""
+    return validate(ENTRY)
+
+
 def main():
     write_entry(default_output())
 
